@@ -20,7 +20,6 @@ export class AuthController {
       return res.status(409).json({ message: "El email ya está registrado" });
     }
 
-    // Se devuelve el usuario sin el hash de la contraseña
     res.status(201).json(UserModel.toPublic(user));
   }
 

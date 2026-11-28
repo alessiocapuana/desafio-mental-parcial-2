@@ -25,7 +25,7 @@ export function MenuPage() {
   });
 
   const [categorias, setCategorias] = useState(CATEGORIAS_BASE);
-  const [estadoCarga, setEstadoCarga] = useState("cargando"); // "cargando" | "completa" | "error"
+  const [estadoCarga, setEstadoCarga] = useState("cargando");
   const [categoria, setCategoria] = useState("");
   const [cantidad, setCantidad] = useState("5");
   const [errorConfig, setErrorConfig] = useState("");

@@ -1,12 +1,8 @@
 import Joi from "joi";
 
-// El cliente solo informa QUÉ eligió en cada pregunta.
-// Puntaje, aciertos, rachas y textos los calcula el servidor (game.model.js).
 const respuestaSchema = Joi.object({
   preguntaId: Joi.alternatives().try(Joi.string(), Joi.number()).required(),
-  // 0 a 3 = opción elegida, null = se agotó el tiempo
   respuestaSeleccionada: Joi.number().integer().min(0).max(3).allow(null).required(),
-  // true = la pregunta quedó sin responder porque se abandonó la partida
   abandonada: Joi.boolean().default(false),
 });
 

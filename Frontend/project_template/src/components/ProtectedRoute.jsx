@@ -29,7 +29,7 @@ export function ProtectedRoute({ children, requiredRole }) {
                 </clipPath>
               </defs>
 
-              {/* Halo y anillo punteado de fondo */}
+              {}
               <circle cx="130" cy="116" r="88" fill="currentColor" opacity="0.04" />
               <circle
                 cx="130"
@@ -41,19 +41,19 @@ export function ProtectedRoute({ children, requiredRole }) {
                 opacity="0.18"
               />
 
-              {/* Escudo geométrico */}
+              {}
               <path
                 d="M130 24L198 50V114C198 158 168 190 130 206C92 190 62 158 62 114V50L130 24Z"
                 fill="currentColor"
               />
-              {/* Mitad derecha con brillo sutil para dar volumen editorial */}
+              {}
               <path
                 d="M130 24L198 50V114C198 158 168 190 130 206V24Z"
                 fill="#FFFFFF"
                 opacity="0.06"
               />
 
-              {/* Candado central */}
+              {}
               <path
                 d="M115 92V78C115 69.7 121.7 63 130 63C138.3 63 145 69.7 145 78V92"
                 stroke="#F5F3EE"
@@ -69,7 +69,7 @@ export function ProtectedRoute({ children, requiredRole }) {
                 strokeLinecap="round"
               />
 
-              {/* Soportes de la barrera */}
+              {}
               <rect x="50" y="164" width="10" height="36" rx="2" fill="currentColor" />
               <rect x="200" y="164" width="10" height="36" rx="2" fill="currentColor" />
               <line
@@ -83,7 +83,7 @@ export function ProtectedRoute({ children, requiredRole }) {
                 opacity="0.22"
               />
 
-              {/* Barrera de acceso restringido con franjas diagonales */}
+              {}
               <g clipPath="url(#clip-barrera-403)">
                 <rect x="34" y="142" width="192" height="24" fill="#F5F3EE" />
                 <path

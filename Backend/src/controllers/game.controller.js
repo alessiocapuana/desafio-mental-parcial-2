@@ -4,7 +4,6 @@ import { UserModel } from "../models/user.model.js";
 export class GameController {
   static async create(req, res) {
     try {
-      // El servidor calcula los resultados a partir de las respuestas elegidas
       const partida = await GameModel.buildGame(req.body);
 
       const user = await UserModel.getById(req.user.id);

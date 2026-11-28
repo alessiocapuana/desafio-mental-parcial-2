@@ -4,7 +4,7 @@ export const validate = (schema) => {
     if (error) {
       return res.status(400).json({ message: error.details[0].message });
     }
-    req.body = value; // Pisamos el body con los datos limpios y validados
+    req.body = value;
     next();
   };
 };

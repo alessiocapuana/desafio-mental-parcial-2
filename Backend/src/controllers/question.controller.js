@@ -1,7 +1,5 @@
 import { QuestionModel } from "../models/question.model.js";
 
-// Los jugadores no reciben la respuesta correcta: se valida en el servidor.
-// El administrador sí la recibe porque la necesita para gestionar el banco.
 function forRole(question, role) {
   if (role === "ADMIN") return question;
   return QuestionModel.toPublic(question);
@@ -30,7 +28,6 @@ export class QuestionController {
     }
   }
 
-  // Valida la respuesta de un jugador y devuelve si es correcta
   static async checkAnswer(req, res) {
     try {
       const question = await QuestionModel.getById(req.params.id);

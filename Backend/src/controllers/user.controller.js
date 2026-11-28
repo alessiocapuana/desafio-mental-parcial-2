@@ -3,7 +3,6 @@ import { UserModel } from "../models/user.model.js";
 export class UserController {
   static async getAll(req, res) {
     const users = await UserModel.getAll();
-    // Excluimos las contraseñas antes de devolver la lista por seguridad
     res.status(200).json(users.map((user) => UserModel.toPublic(user)));
   }
 

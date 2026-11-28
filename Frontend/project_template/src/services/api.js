@@ -1,6 +1,5 @@
 const API_URL = "http://localhost:3000/api";
 
-// Nombre del evento que avisa que la sesión venció (lo escucha AuthContext)
 export const SESSION_EXPIRED_EVENT = "auth:session-expired";
 
 async function request(endpoint, options = {}) {
@@ -19,7 +18,6 @@ async function request(endpoint, options = {}) {
 
   const data = await response.json().catch(() => ({}));
 
-  // Si había sesión y el servidor responde 401, el token venció o es inválido
   if (response.status === 401 && token && endpoint !== "/auth/login") {
     localStorage.removeItem("token");
     window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
@@ -33,7 +31,6 @@ async function request(endpoint, options = {}) {
 }
 
 export const api = {
-  // Autenticación
   login: (credentials) =>
     request("/auth/login", {
       method: "POST",
@@ -46,7 +43,6 @@ export const api = {
     }),
   getProfile: () => request("/auth/profile"),
 
-  // Preguntas
   getQuestions: (params = {}) => {
     const query = new URLSearchParams(params).toString();
     return request(`/questions${query ? `?${query}` : ""}`);
@@ -71,7 +67,6 @@ export const api = {
       method: "DELETE",
     }),
 
-  // Partidas, Historial, Estadísticas y Ranking
   saveGame: (gameData) =>
     request("/games", {
       method: "POST",

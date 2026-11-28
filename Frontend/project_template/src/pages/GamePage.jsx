@@ -27,18 +27,15 @@ export function GamePage() {
   const [opcionSeleccionada, setOpcionSeleccionada] = useState(undefined);
   const [respondida, setRespondida] = useState(false);
   const [validando, setValidando] = useState(false);
-  // Resultado que devuelve el servidor para la pregunta actual
   const [resultado, setResultado] = useState(null);
   const [errorValidacion, setErrorValidacion] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [errorGuardado, setErrorGuardado] = useState("");
 
   const tiempoInicioRef = useRef(Date.now());
-  // Solo se guarda lo que eligió el jugador; los resultados los calcula el servidor
   const respuestasRef = useRef([]);
   const avanceTimeoutRef = useRef(null);
   const finalizadoRef = useRef(false);
-  // Evita responder dos veces la misma pregunta (clic + fin del tiempo, etc.)
   const respondiendoRef = useRef(false);
   const payloadFinalRef = useRef(null);
 
@@ -98,7 +95,6 @@ export function GamePage() {
       setErrorValidacion("");
 
       try {
-        // La respuesta se valida en el servidor
         const data = await api.checkAnswer(preguntaActual.id, indiceOpcion);
         setResultado(data);
         setMarcador((m) => {
@@ -141,7 +137,6 @@ export function GamePage() {
     [preguntas, indiceActual, finalizarPartida]
   );
 
-  // Temporizador: solo descuenta segundos (sin efectos secundarios dentro del setState)
   useEffect(() => {
     if (preguntas.length === 0 || respondida || finalizadoRef.current) return;
 
@@ -152,14 +147,12 @@ export function GamePage() {
     return () => clearInterval(intervalo);
   }, [indiceActual, respondida, preguntas.length]);
 
-  // Cuando el tiempo llega a 0, la pregunta queda sin responder
   useEffect(() => {
     if (tiempoRestante === 0 && !respondida) {
       responderPregunta(null);
     }
   }, [tiempoRestante, respondida, responderPregunta]);
 
-  // Limpiar timeout de avance al desmontar
   useEffect(() => {
     return () => {
       if (avanceTimeoutRef.current) clearTimeout(avanceTimeoutRef.current);

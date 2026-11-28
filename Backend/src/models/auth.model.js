@@ -6,12 +6,11 @@ export class AuthModel {
   
   static async login(email, password) {
     const user = await UserModel.getByEmail(email);
-    if (!user) return null; // No existe el mail
+    if (!user) return null; 
 
     const isPasswordValid = await comparePassword(password, user.password);
-    if (!isPasswordValid) return null; // Contraseña incorrecta
+    if (!isPasswordValid) return null; 
 
-    // Genera el token si todo está bien
     const token = generateToken({
       id: user.id,
       email: user.email,
@@ -23,7 +22,7 @@ export class AuthModel {
 
   static async register(userData) {
     const existingUser = await UserModel.getByEmail(userData.email);
-    if (existingUser) return null; // El mail ya está registrado
+    if (existingUser) return null;
 
     const hashedPassword = await hashPassword(userData.password);
     const newUser = await UserModel.create({

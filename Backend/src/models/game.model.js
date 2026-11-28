@@ -4,7 +4,6 @@ import { QuestionModel } from "./question.model.js";
 
 const FILE_NAME = "games.json";
 
-// Error de validación de negocio: el controlador lo responde con este status
 function gameError(message, status = 400) {
   const error = new Error(message);
   error.status = status;
@@ -21,11 +20,6 @@ export class GameModel {
     }
   }
 
-  /**
-   * Arma la partida a partir de las respuestas elegidas por el jugador.
-   * Todos los resultados (aciertos, puntaje, rachas, textos) se calculan acá
-   * comparando contra el banco de preguntas, sin confiar en lo que manda el cliente.
-   */
   static async buildGame({ categoria, cantidadPreguntas, fechaInicio, fechaFinalizacion, respuestas, estado }) {
     const inicio = new Date(fechaInicio).getTime();
     const fin = new Date(fechaFinalizacion).getTime();

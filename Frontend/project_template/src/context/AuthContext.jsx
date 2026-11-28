@@ -29,8 +29,6 @@ export function AuthProvider({ children }) {
     recoverSession();
   }, []);
 
-  // Si el token vence durante el uso, se cierra la sesión y
-  // ProtectedRoute redirige automáticamente al login
   useEffect(() => {
     function handleSessionExpired() {
       setUser(null);

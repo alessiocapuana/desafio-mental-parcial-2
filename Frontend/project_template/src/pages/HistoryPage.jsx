@@ -14,7 +14,6 @@ export function HistoryPage() {
   const [error, setError] = useState("");
   const [partidaSeleccionada, setPartidaSeleccionada] = useState(null);
 
-  // Cargar resumen general del usuario desde la API
   useEffect(() => {
     async function cargarResumen() {
       try {
@@ -27,7 +26,6 @@ export function HistoryPage() {
     cargarResumen();
   }, []);
 
-  // Consultar partidas filtradas en el servidor cuando cambian los selectores
   useEffect(() => {
     async function cargarFiltradas() {
       setCargando(true);
@@ -47,7 +45,6 @@ export function HistoryPage() {
     cargarFiltradas();
   }, [filtroCategoria, filtroEstado]);
 
-  // Resumen general (completadas, abandonadas y puntaje acumulado)
   const resumen = todasLasPartidas.reduce(
     (acc, partida) => {
       if (partida.estado === "completada") {
@@ -61,7 +58,6 @@ export function HistoryPage() {
     { completadas: 0, abandonadas: 0, puntajeAcumulado: 0 }
   );
 
-  // Estadística por categoría sobre las partidas filtradas
   const totales = partidasFiltradas.reduce(
     (acc, partida) => {
       acc.respuestasCorrectas += partida.respuestasCorrectas;
