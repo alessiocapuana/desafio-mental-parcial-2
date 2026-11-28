@@ -17,11 +17,11 @@ export function App() {
       <AuthProvider>
         <Layout>
           <Routes>
-            {/* Rutas públicas */}
+            {}
             <Route path="/login" element={<LoginPage />} />
             <Route path="/registro" element={<RegisterPage />} />
 
-            {/* Rutas privadas (requieren sesión iniciada) */}
+            {}
             <Route
               path="/"
               element={
@@ -63,7 +63,7 @@ export function App() {
               }
             />
 
-            {/* Ruta exclusiva de Administrador */}
+            {}
             <Route
               path="/admin/preguntas"
               element={
@@ -73,7 +73,7 @@ export function App() {
               }
             />
 
-            {/* Redirección por defecto */}
+            {}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Layout>
