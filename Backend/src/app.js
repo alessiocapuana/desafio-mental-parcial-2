@@ -1,42 +1,38 @@
-import express from "express";
-import cors from "cors";
-import "dotenv/config";
-import { authRoutes } from "./routes/auth.routes.js";
-import { userRoutes } from "./routes/user.routes.js";
-import { UserModel } from "./models/user.model.js";
-import { questionRoutes } from "./routes/question.routes.js";
-import { gameRoutes } from "./routes/game.routes.js";
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+
+import authRoutes from './routes/auth.routes.js';
+import questionRoutes from './routes/question.routes.js';
+import gameRoutes from './routes/game.routes.js';
+import { errorHandler } from './middlewares/error.middleware.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(cors()); 
-app.use(express.json()); 
+app.use(cors());
+app.use(express.json());
 
-app.use("/api/auth", authRoutes);
-app.use("/api/users", userRoutes);
-app.use("/api/questions", questionRoutes);
-app.use("/api/games", gameRoutes);
+// Rutas de la API
+app.use('/api/auth', authRoutes);
+app.use('/api/questions', questionRoutes);
+app.use('/api/games', gameRoutes);
 
-app.get("/", (req, res) => {
-  res.send("Servidor del Desafío Mental funcionando correctamente");
+// Ruta base de salud
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'OK', message: 'API Desafío Mental operativa' });
 });
 
+// Middleware 404 para rutas inexistentes
 app.use((req, res) => {
-  res.status(404).json({ message: "Recurso o ruta no encontrada" });
-});
-
-app.use((err, req, res, next) => {
-  if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
-    return res.status(400).json({ message: "El formato del JSON enviado es inválido" });
-  }
-  console.error(err);
-  res.status(err.status || 500).json({
-    message: err.message || "Error interno del servidor",
+  res.status(404).json({
+    success: false,
+    message: `Ruta no encontrada: ${req.method} ${req.originalUrl}`,
   });
 });
 
-await UserModel.seedAdmin();
+// Middleware centralizado de manejo de errores
+app.use(errorHandler);
 
 app.listen(PORT, () => {
   console.log(`Servidor corriendo en http://localhost:${PORT}`);

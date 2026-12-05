@@ -41,8 +41,7 @@ export function AuthProvider({ children }) {
   async function login(email, password) {
     const data = await api.login({ email, password });
     localStorage.setItem("token", data.token);
-    const profile = await api.getProfile();
-    const userData = profile.user || profile;
+    const userData = data.user || (await api.getProfile());
     setUser(userData);
     return userData;
   }

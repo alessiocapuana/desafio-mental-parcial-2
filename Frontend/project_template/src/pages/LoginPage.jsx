@@ -1,23 +1,23 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { WelcomePanel } from "../components/WelcomePanel";
 
 export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const { login } = useAuth();
+  const { showError } = useToast();
   const navigate = useNavigate();
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setError("");
 
     if (!email.trim() || !password) {
-      setError("Completá el correo electrónico y la contraseña.");
+      showError("Completá el correo electrónico y la contraseña.");
       return;
     }
 
@@ -26,7 +26,7 @@ export function LoginPage() {
       await login(email.trim().toLowerCase(), password);
       navigate("/");
     } catch (err) {
-      setError(err.message || "El correo o la contraseña son incorrectos.");
+      showError(err.message || "El correo o la contraseña son incorrectos.");
     } finally {
       setSubmitting(false);
     }
@@ -77,16 +77,6 @@ export function LoginPage() {
             {submitting ? "Ingresando..." : "Iniciar sesión"}
             <span aria-hidden="true">→</span>
           </button>
-
-          {error && (
-            <p
-              className="mensaje-formulario error"
-              role="status"
-              aria-live="polite"
-            >
-              {error}
-            </p>
-          )}
         </form>
 
         <p className="texto-alternativo">

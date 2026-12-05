@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useLocation, useNavigate, Navigate } from "react-router-dom";
 import { api } from "../services/api";
+import { useToast } from "../context/ToastContext";
+import ConfirmModal from "../components/common/ConfirmModal";
 
 const TIEMPO_POR_PREGUNTA = 15;
 const PAUSA_ENTRE_PREGUNTAS = 2000;
@@ -16,6 +18,7 @@ const MARCADOR_INICIAL = {
 export function GamePage() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { showSuccess, showError, showWarning } = useToast();
 
   const preguntas = location.state?.preguntas || [];
   const categoria = location.state?.categoria || "";
@@ -31,6 +34,7 @@ export function GamePage() {
   const [errorValidacion, setErrorValidacion] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [errorGuardado, setErrorGuardado] = useState("");
+  const [modalAbandonarAbierto, setModalAbandonarAbierto] = useState(false);
 
   const tiempoInicioRef = useRef(Date.now());
   const respuestasRef = useRef([]);
@@ -44,6 +48,7 @@ export function GamePage() {
     setErrorGuardado("");
     try {
       const partidaGuardada = await api.saveGame(payloadFinalRef.current);
+      showSuccess("¡Partida finalizada! Tus puntos ya sumaron al ranking.");
       navigate("/resultados", {
         replace: true,
         state: {
@@ -52,12 +57,12 @@ export function GamePage() {
         },
       });
     } catch (err) {
-      setErrorGuardado(
-        err.message || "No se pudo guardar la partida en el servidor."
-      );
+      const msg = err.message || "No se pudo guardar la partida en el servidor.";
+      setErrorGuardado(msg);
+      showError(msg);
       setGuardando(false);
     }
-  }, [categoria, cantidad, navigate]);
+  }, [categoria, cantidad, navigate, showSuccess, showError]);
 
   const finalizarPartida = useCallback(() => {
     if (finalizadoRef.current) return;
@@ -138,20 +143,27 @@ export function GamePage() {
   );
 
   useEffect(() => {
-    if (preguntas.length === 0 || respondida || finalizadoRef.current) return;
+    if (
+      preguntas.length === 0 ||
+      respondida ||
+      finalizadoRef.current ||
+      modalAbandonarAbierto
+    ) {
+      return;
+    }
 
     const intervalo = setInterval(() => {
       setTiempoRestante((prev) => Math.max(prev - 1, 0));
     }, 1000);
 
     return () => clearInterval(intervalo);
-  }, [indiceActual, respondida, preguntas.length]);
+  }, [indiceActual, respondida, preguntas.length, modalAbandonarAbierto]);
 
   useEffect(() => {
-    if (tiempoRestante === 0 && !respondida) {
+    if (tiempoRestante === 0 && !respondida && !modalAbandonarAbierto) {
       responderPregunta(null);
     }
-  }, [tiempoRestante, respondida, responderPregunta]);
+  }, [tiempoRestante, respondida, modalAbandonarAbierto, responderPregunta]);
 
   useEffect(() => {
     return () => {
@@ -163,13 +175,14 @@ export function GamePage() {
     return <Navigate to="/" replace />;
   }
 
-  async function handleAbandonarPartida() {
+  function solicitarAbandonarPartida() {
     if (finalizadoRef.current || guardando || validando) return;
+    setModalAbandonarAbierto(true);
+  }
 
-    const confirmar = window.confirm(
-      "¿Seguro que querés abandonar la partida? El progreso de esta ronda se perderá."
-    );
-    if (!confirmar) return;
+  async function confirmarAbandonarPartida() {
+    setModalAbandonarAbierto(false);
+    if (finalizadoRef.current || guardando) return;
 
     if (avanceTimeoutRef.current) clearTimeout(avanceTimeoutRef.current);
     finalizadoRef.current = true;
@@ -192,10 +205,9 @@ export function GamePage() {
         respuestas: respuestasRef.current,
         estado: "abandonada",
       });
+      showWarning("Partida abandonada. No sumará puntos al ranking.");
     } catch (err) {
-      window.alert(
-        `No se pudo registrar la partida abandonada: ${err.message}`
-      );
+      showError(`No se pudo registrar la partida abandonada: ${err.message}`);
     }
 
     navigate("/", { replace: true });
@@ -338,13 +350,25 @@ export function GamePage() {
               id="btn-abandonar-partida"
               className="btn-preguntas-volver"
               disabled={guardando || validando}
-              onClick={handleAbandonarPartida}
+              onClick={solicitarAbandonarPartida}
             >
               {guardando ? "Guardando..." : "Abandonar partida"}
             </button>
           </div>
         )}
       </div>
+
+      <ConfirmModal
+        isOpen={modalAbandonarAbierto}
+        onClose={() => setModalAbandonarAbierto(false)}
+        onConfirm={confirmarAbandonarPartida}
+        title="¿Abandonar la partida en curso?"
+        message="Si abandonás ahora, la partida quedará registrada como abandonada en tu historial y los puntos acumulados no sumarán al ranking."
+        confirmText="Sí, abandonar partida"
+        cancelText="Seguir jugando"
+        variant="warning"
+        isLoading={guardando}
+      />
     </section>
   );
 }

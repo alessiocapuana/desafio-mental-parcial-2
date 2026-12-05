@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { api } from "../services/api";
 import { StatCard } from "../components/StatCard";
 
@@ -13,6 +14,7 @@ const CATEGORIAS_BASE = [
 
 export function MenuPage() {
   const { user, logout } = useAuth();
+  const { showWarning, showError } = useToast();
   const navigate = useNavigate();
 
   const [stats, setStats] = useState({
@@ -28,7 +30,6 @@ export function MenuPage() {
   const [estadoCarga, setEstadoCarga] = useState("cargando");
   const [categoria, setCategoria] = useState("");
   const [cantidad, setCantidad] = useState("5");
-  const [errorConfig, setErrorConfig] = useState("");
   const [iniciando, setIniciando] = useState(false);
 
   const cargarDatosMenu = useCallback(async () => {
@@ -37,7 +38,6 @@ export function MenuPage() {
       const [preguntasData, statsData] = await Promise.all([
         api.getQuestions(),
         api.getStats(),
-        new Promise((resolve) => setTimeout(resolve, 2000)),
       ]);
 
       if (!Array.isArray(preguntasData) || preguntasData.length === 0) {
@@ -52,13 +52,14 @@ export function MenuPage() {
       );
 
       setCategorias(categoriasUnicas);
-      setStats(statsData);
+      setStats((prev) => ({ ...prev, ...statsData }));
       setEstadoCarga("completa");
     } catch (error) {
       console.error("Error al cargar datos del menú:", error);
       setEstadoCarga("error");
+      showError(error.message || "No se pudieron cargar los datos del menú.");
     }
-  }, []);
+  }, [showError]);
 
   useEffect(() => {
     cargarDatosMenu();
@@ -66,13 +67,10 @@ export function MenuPage() {
 
   async function handleComenzarPartida(e) {
     e.preventDefault();
-    setErrorConfig("");
 
     const cantidadNum = Number(cantidad);
     if (!categoria || (cantidadNum !== 5 && cantidadNum !== 10)) {
-      setErrorConfig(
-        "Seleccioná una categoría y una cantidad válida de preguntas."
-      );
+      showWarning("Seleccioná una categoría y una cantidad válida de preguntas.");
       return;
     }
 
@@ -84,8 +82,8 @@ export function MenuPage() {
       });
 
       if (preguntasPartida.length < cantidadNum) {
-        setErrorConfig(
-          "No hay suficientes preguntas disponibles en esta categoría."
+        showWarning(
+          `No hay suficientes preguntas disponibles en la categoría "${categoria}" (se necesitan ${cantidadNum} y hay ${preguntasPartida.length}).`
         );
         return;
       }
@@ -98,7 +96,7 @@ export function MenuPage() {
         },
       });
     } catch (err) {
-      setErrorConfig(err.message || "No se pudo iniciar la partida.");
+      showError(err.message || "No se pudo iniciar la partida.");
     } finally {
       setIniciando(false);
     }
@@ -201,16 +199,6 @@ export function MenuPage() {
             <option value="5">5 preguntas</option>
             <option value="10">10 preguntas</option>
           </select>
-
-          {errorConfig && (
-            <p
-              className="mensaje-formulario error"
-              role="status"
-              aria-live="polite"
-            >
-              {errorConfig}
-            </p>
-          )}
 
           <button
             type="submit"

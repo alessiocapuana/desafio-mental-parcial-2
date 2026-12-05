@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { WelcomePanel } from "../components/WelcomePanel";
 
 export function RegisterPage() {
@@ -8,75 +9,53 @@ export function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [mensaje, setMensaje] = useState({ texto: "", tipo: "" });
   const [submitting, setSubmitting] = useState(false);
 
   const { register } = useAuth();
+  const { showSuccess, showError } = useToast();
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setMensaje({ texto: "", tipo: "" });
 
     const nombreLimpio = name.trim();
     const emailLimpio = email.trim().toLowerCase();
 
     if (!nombreLimpio || !emailLimpio || !password || !confirmPassword) {
-      setMensaje({
-        texto: "Completá todos los campos para continuar.",
-        tipo: "error",
-      });
+      showError("Completá todos los campos para continuar.");
       return;
     }
 
     const formatoEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!formatoEmail.test(emailLimpio)) {
-      setMensaje({
-        texto: "Ingresá un correo electrónico válido.",
-        tipo: "error",
-      });
+      showError("Ingresá un correo electrónico válido.");
       return;
     }
 
     if (nombreLimpio.length < 3 || nombreLimpio.length > 30) {
-      setMensaje({
-        texto: "El nombre de usuario debe tener entre 3 y 30 caracteres.",
-        tipo: "error",
-      });
+      showError("El nombre de usuario debe tener entre 3 y 30 caracteres.");
       return;
     }
 
-    if (password.length < 8) {
-      setMensaje({
-        texto: "La contraseña debe tener al menos 8 caracteres.",
-        tipo: "error",
-      });
+    if (password.length < 6) {
+      showError("La contraseña debe tener al menos 6 caracteres.");
       return;
     }
 
     if (password !== confirmPassword) {
-      setMensaje({
-        texto: "Las contraseñas no coinciden.",
-        tipo: "error",
-      });
+      showError("Las contraseñas no coinciden.");
       return;
     }
 
     setSubmitting(true);
     try {
       await register(nombreLimpio, emailLimpio, password);
-      setMensaje({
-        texto: "¡Cuenta creada correctamente! Ya podés iniciar sesión.",
-        tipo: "exito",
-      });
+      showSuccess("¡Cuenta creada correctamente! Ya podés iniciar sesión.");
       setName("");
       setEmail("");
       setPassword("");
       setConfirmPassword("");
     } catch (err) {
-      setMensaje({
-        texto: err.message || "No se pudo crear la cuenta.",
-        tipo: "error",
-      });
+      showError(err.message || "No se pudo crear la cuenta.");
     } finally {
       setSubmitting(false);
     }
@@ -141,15 +120,6 @@ export function RegisterPage() {
             onChange={(e) => setConfirmPassword(e.target.value)}
             required
           />
-
-          {mensaje.texto && (
-            <p
-              className={`mensaje-formulario ${mensaje.tipo}`}
-              aria-live="polite"
-            >
-              {mensaje.texto}
-            </p>
-          )}
 
           <button
             type="submit"

@@ -1,12 +1,12 @@
-import { Router } from "express";
-import { GameController } from "../controllers/game.controller.js";
-import { authenticate } from "../middlewares/authenticate.js";
-import { validate } from "../middlewares/validate.js";
-import { gameSchema } from "../dtos/game.dto.js";
+import { Router } from 'express';
+import * as gameController from '../controllers/game.controller.js';
+import { authenticateToken } from '../middlewares/auth.middleware.js';
 
-export const gameRoutes = Router();
+const router = Router();
 
-gameRoutes.post("/", authenticate, validate(gameSchema), GameController.create);
-gameRoutes.get("/history", authenticate, GameController.getMyHistory);
-gameRoutes.get("/stats", authenticate, GameController.getMyStats);
-gameRoutes.get("/ranking", authenticate, GameController.getRanking);
+router.get('/ranking', authenticateToken, gameController.getRanking);
+router.get('/history', authenticateToken, gameController.getHistory);
+router.get('/stats', authenticateToken, gameController.getStats);
+router.post('/', authenticateToken, gameController.saveGame);
+
+export default router;

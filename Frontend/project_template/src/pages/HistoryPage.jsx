@@ -55,7 +55,7 @@ export function HistoryPage() {
       }
       return acc;
     },
-    { completadas: 0, abandonadas: 0, puntajeAcumulado: 0 }
+    { completadas: 0, abandonadas: 0, puntajeAcumulado: 0 },
   );
 
   const totales = partidasFiltradas.reduce(
@@ -64,14 +64,14 @@ export function HistoryPage() {
       acc.preguntasRespondidas += partida.preguntasRespondidas;
       return acc;
     },
-    { respuestasCorrectas: 0, preguntasRespondidas: 0 }
+    { respuestasCorrectas: 0, preguntasRespondidas: 0 },
   );
 
   const porcentaje =
     totales.preguntasRespondidas === 0
       ? 0
       : Math.round(
-          (totales.respuestasCorrectas / totales.preguntasRespondidas) * 100
+          (totales.respuestasCorrectas / totales.preguntasRespondidas) * 100,
         );
 
   let mensajeEstadistica =

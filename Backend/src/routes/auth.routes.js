@@ -1,12 +1,13 @@
-import { Router } from "express";
-import { AuthController } from "../controllers/auth.controller.js";
-import { validate } from "../middlewares/validate.js";
-import { userSchema } from "../dtos/user.dto.js";
-import { loginSchema } from "../dtos/login.dto.js";
-import { authenticate } from "../middlewares/authenticate.js";
+import { Router } from 'express';
+import * as authController from '../controllers/auth.controller.js';
+import { validateBody } from '../middlewares/validate.middleware.js';
+import { authenticateToken } from '../middlewares/auth.middleware.js';
+import { registerSchema, loginSchema } from '../dtos/auth.dto.js';
 
-export const authRoutes = Router();
+const router = Router();
 
-authRoutes.post("/register", validate(userSchema), AuthController.register);
-authRoutes.post("/login", validate(loginSchema), AuthController.login);
-authRoutes.get("/profile", authenticate, AuthController.profile);
+router.post('/register', validateBody(registerSchema), authController.register);
+router.post('/login', validateBody(loginSchema), authController.login);
+router.get('/me', authenticateToken, authController.getProfile);
+
+export default router;

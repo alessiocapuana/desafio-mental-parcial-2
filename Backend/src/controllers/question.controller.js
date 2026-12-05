@@ -1,84 +1,93 @@
-import { QuestionModel } from "../models/question.model.js";
+import * as questionService from '../services/question.service.js';
 
-function forRole(question, role) {
-  if (role === "ADMIN") return question;
-  return QuestionModel.toPublic(question);
-}
-
-export class QuestionController {
-  static async getAll(req, res) {
-    try {
-      const { category, limit } = req.query;
-      const questions = await QuestionModel.getAll({ category, limit });
-      res.json(questions.map((q) => forRole(q, req.user.role)));
-    } catch (error) {
-      res.status(500).json({ message: "Error al obtener las preguntas", error: error.message });
-    }
+export const getQuestions = async (req, res, next) => {
+  try {
+    const { category } = req.query;
+    const questions = await questionService.getAllQuestions(category);
+    res.status(200).json({
+      success: true,
+      data: questions,
+    });
+  } catch (error) {
+    next(error);
   }
+};
 
-  static async getById(req, res) {
-    try {
-      const question = await QuestionModel.getById(req.params.id);
-      if (!question) {
-        return res.status(404).json({ message: "Pregunta no encontrada" });
-      }
-      res.json(forRole(question, req.user.role));
-    } catch (error) {
-      res.status(500).json({ message: "Error al obtener la pregunta", error: error.message });
-    }
+export const getCategories = async (req, res, next) => {
+  try {
+    const categories = await questionService.getCategoriesSummary();
+    res.status(200).json({
+      success: true,
+      data: categories,
+    });
+  } catch (error) {
+    next(error);
   }
+};
 
-  static async checkAnswer(req, res) {
-    try {
-      const question = await QuestionModel.getById(req.params.id);
-      if (!question) {
-        return res.status(404).json({ message: "Pregunta no encontrada" });
-      }
-
-      const { respuestaSeleccionada } = req.body;
-      const correcta = respuestaSeleccionada === question.respuestaCorrecta;
-
-      res.json({
-        correcta,
-        respuestaCorrecta: question.respuestaCorrecta,
-        respuestaCorrectaTexto: question.opciones[question.respuestaCorrecta],
-        puntajeObtenido: correcta ? question.puntaje || 10 : 0,
-      });
-    } catch (error) {
-      res.status(500).json({ message: "Error al validar la respuesta", error: error.message });
-    }
+export const getQuestion = async (req, res, next) => {
+  try {
+    const question = await questionService.getQuestionById(Number(req.params.id));
+    res.status(200).json({
+      success: true,
+      data: question,
+    });
+  } catch (error) {
+    next(error);
   }
+};
 
-  static async create(req, res) {
-    try {
-      const newQuestion = await QuestionModel.create(req.body);
-      res.status(201).json(newQuestion);
-    } catch (error) {
-      res.status(500).json({ message: "Error al crear la pregunta", error: error.message });
-    }
+export const checkQuestionAnswer = async (req, res, next) => {
+  try {
+    const { respuestaSeleccionada } = req.body;
+    const result = await questionService.checkAnswer(
+      Number(req.params.id),
+      respuestaSeleccionada
+    );
+    res.status(200).json({
+      success: true,
+      data: result,
+    });
+  } catch (error) {
+    next(error);
   }
+};
 
-  static async update(req, res) {
-    try {
-      const updatedQuestion = await QuestionModel.update(req.params.id, req.body);
-      if (!updatedQuestion) {
-        return res.status(404).json({ message: "Pregunta no encontrada" });
-      }
-      res.json(updatedQuestion);
-    } catch (error) {
-      res.status(500).json({ message: "Error al actualizar la pregunta", error: error.message });
-    }
+export const createQuestion = async (req, res, next) => {
+  try {
+    const question = await questionService.createQuestion(req.body);
+    res.status(201).json({
+      success: true,
+      message: 'Pregunta creada correctamente.',
+      data: question,
+    });
+  } catch (error) {
+    next(error);
   }
+};
 
-  static async delete(req, res) {
-    try {
-      const deleted = await QuestionModel.delete(req.params.id);
-      if (!deleted) {
-        return res.status(404).json({ message: "Pregunta no encontrada" });
-      }
-      res.json({ message: "Pregunta eliminada correctamente" });
-    } catch (error) {
-      res.status(500).json({ message: "Error al eliminar la pregunta", error: error.message });
-    }
+export const updateQuestion = async (req, res, next) => {
+  try {
+    const question = await questionService.updateQuestion(Number(req.params.id), req.body);
+    res.status(200).json({
+      success: true,
+      message: 'Pregunta actualizada correctamente.',
+      data: question,
+    });
+  } catch (error) {
+    next(error);
   }
-}
+};
+
+export const deleteQuestion = async (req, res, next) => {
+  try {
+    const result = await questionService.deleteQuestion(Number(req.params.id));
+    res.status(200).json({
+      success: true,
+      message: result.message,
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};

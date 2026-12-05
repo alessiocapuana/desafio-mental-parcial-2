@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE `games` ADD COLUMN `bestStreak` INTEGER NOT NULL DEFAULT 0,
+    ADD COLUMN `durationMs` INTEGER NOT NULL DEFAULT 0;

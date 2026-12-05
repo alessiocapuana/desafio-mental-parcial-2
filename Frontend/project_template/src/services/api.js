@@ -16,7 +16,7 @@ async function request(endpoint, options = {}) {
     headers,
   });
 
-  const data = await response.json().catch(() => ({}));
+  const payload = await response.json().catch(() => ({}));
 
   if (response.status === 401 && token && endpoint !== "/auth/login") {
     localStorage.removeItem("token");
@@ -24,44 +24,107 @@ async function request(endpoint, options = {}) {
   }
 
   if (!response.ok) {
-    throw new Error(data.message || "Error al comunicarse con el servidor");
+    const detailedError = Array.isArray(payload.errors) && payload.errors.length > 0
+      ? payload.errors[0]
+      : payload.message;
+    throw new Error(detailedError || "Error al comunicarse con el servidor");
   }
 
-  return data;
+  return payload.data !== undefined ? payload.data : payload;
+}
+
+function normalizeUser(user) {
+  if (!user) return null;
+  return {
+    ...user,
+    name: user.name || user.username,
+  };
+}
+
+function normalizeQuestion(q) {
+  const rawOptions = Array.isArray(q.options) ? q.options : [];
+  const correctIndex = rawOptions.findIndex((opt) => opt.isCorrect === true);
+
+  return {
+    ...q,
+    enunciado: q.enunciado || q.statement,
+    categoria: q.categoria || q.category,
+    puntaje: q.puntaje ?? q.points ?? 10,
+    opciones: q.opciones || rawOptions.map((opt) => opt.text),
+    options: rawOptions,
+    respuestaCorrecta:
+      q.respuestaCorrecta !== undefined
+        ? q.respuestaCorrecta
+        : correctIndex >= 0
+        ? correctIndex
+        : 0,
+  };
 }
 
 export const api = {
-  login: (credentials) =>
-    request("/auth/login", {
+  login: async (credentials) => {
+    const data = await request("/auth/login", {
       method: "POST",
       body: JSON.stringify(credentials),
-    }),
-  register: (userData) =>
-    request("/auth/register", {
-      method: "POST",
-      body: JSON.stringify(userData),
-    }),
-  getProfile: () => request("/auth/profile"),
-
-  getQuestions: (params = {}) => {
-    const query = new URLSearchParams(params).toString();
-    return request(`/questions${query ? `?${query}` : ""}`);
+    });
+    return {
+      ...data,
+      user: normalizeUser(data.user),
+    };
   },
+
+  register: async (userData) => {
+    const data = await request("/auth/register", {
+      method: "POST",
+      body: JSON.stringify({
+        username: userData.username || userData.name,
+        email: userData.email,
+        password: userData.password,
+      }),
+    });
+    return {
+      ...data,
+      user: normalizeUser(data.user),
+    };
+  },
+
+  getProfile: async () => {
+    const user = await request("/auth/me");
+    return normalizeUser(user);
+  },
+
+  getQuestions: async (params = {}) => {
+    const { limit, ...filterParams } = params;
+    const query = new URLSearchParams(filterParams).toString();
+    const list = await request(`/questions${query ? `?${query}` : ""}`);
+    const normalized = Array.isArray(list) ? list.map(normalizeQuestion) : [];
+
+    if (limit) {
+      const shuffled = [...normalized].sort(() => Math.random() - 0.5);
+      return shuffled.slice(0, Number(limit));
+    }
+
+    return normalized;
+  },
+
   checkAnswer: (id, respuestaSeleccionada) =>
     request(`/questions/${id}/check`, {
       method: "POST",
       body: JSON.stringify({ respuestaSeleccionada }),
     }),
+
   createQuestion: (questionData) =>
     request("/questions", {
       method: "POST",
       body: JSON.stringify(questionData),
     }),
+
   updateQuestion: (id, questionData) =>
     request(`/questions/${id}`, {
       method: "PUT",
       body: JSON.stringify(questionData),
     }),
+
   deleteQuestion: (id) =>
     request(`/questions/${id}`, {
       method: "DELETE",
@@ -72,6 +135,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify(gameData),
     }),
+
   getHistory: (params = {}) => {
     const cleanParams = Object.fromEntries(
       Object.entries(params).filter(([, value]) => value !== "")
@@ -79,6 +143,8 @@ export const api = {
     const query = new URLSearchParams(cleanParams).toString();
     return request(`/games/history${query ? `?${query}` : ""}`);
   },
+
   getStats: () => request("/games/stats"),
+
   getRanking: () => request("/games/ranking"),
 };

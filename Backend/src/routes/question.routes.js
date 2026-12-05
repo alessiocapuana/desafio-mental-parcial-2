@@ -1,15 +1,55 @@
-import { Router } from "express";
-import { QuestionController } from "../controllers/question.controller.js";
-import { authenticate } from "../middlewares/authenticate.js";
-import { authorize } from "../middlewares/authorize.js";
-import { validate } from "../middlewares/validate.js";
-import { questionSchema, updateQuestionSchema, answerSchema } from "../dtos/question.dto.js";
+import { Router } from 'express';
+import * as questionController from '../controllers/question.controller.js';
+import { authenticateToken } from '../middlewares/auth.middleware.js';
+import { authorizeRoles } from '../middlewares/role.middleware.js';
+import { validateBody } from '../middlewares/validate.middleware.js';
+import { checkResourceExists } from '../middlewares/exists.middleware.js';
+import { questionSchema } from '../dtos/question.dto.js';
 
-export const questionRoutes = Router();
+const router = Router();
 
-questionRoutes.get("/", authenticate, QuestionController.getAll);
-questionRoutes.get("/:id", authenticate, QuestionController.getById);
-questionRoutes.post("/:id/check", authenticate, validate(answerSchema), QuestionController.checkAnswer);
-questionRoutes.post("/", authenticate, authorize("ADMIN"), validate(questionSchema), QuestionController.create);
-questionRoutes.put("/:id", authenticate, authorize("ADMIN"), validate(updateQuestionSchema), QuestionController.update);
-questionRoutes.delete("/:id", authenticate, authorize("ADMIN"), QuestionController.delete);
+router.get('/categories', authenticateToken, questionController.getCategories);
+router.get('/', authenticateToken, questionController.getQuestions);
+
+router.post(
+  '/:id/check',
+  authenticateToken,
+  checkResourceExists('question'),
+  questionController.checkQuestionAnswer
+);
+
+// Gestión del banco de preguntas (exclusivo rol ADMIN)
+router.get(
+  '/:id',
+  authenticateToken,
+  authorizeRoles('ADMIN'),
+  checkResourceExists('question'),
+  questionController.getQuestion
+);
+
+router.post(
+  '/',
+  authenticateToken,
+  authorizeRoles('ADMIN'),
+  validateBody(questionSchema),
+  questionController.createQuestion
+);
+
+router.put(
+  '/:id',
+  authenticateToken,
+  authorizeRoles('ADMIN'),
+  checkResourceExists('question'),
+  validateBody(questionSchema),
+  questionController.updateQuestion
+);
+
+router.delete(
+  '/:id',
+  authenticateToken,
+  authorizeRoles('ADMIN'),
+  checkResourceExists('question'),
+  questionController.deleteQuestion
+);
+
+export default router;
