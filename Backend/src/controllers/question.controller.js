@@ -3,7 +3,9 @@ import * as questionService from '../services/question.service.js';
 export const getQuestions = async (req, res, next) => {
   try {
     const { category } = req.query;
-    const questions = await questionService.getAllQuestions(category);
+    const questions = await questionService.getAllQuestions(category, {
+      includeAnswers: req.user.role === 'ADMIN',
+    });
     res.status(200).json({
       success: true,
       data: questions,

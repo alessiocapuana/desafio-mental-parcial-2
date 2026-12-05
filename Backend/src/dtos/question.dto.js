@@ -1,6 +1,6 @@
 import Joi from 'joi';
 
-const CATEGORIAS_VALIDAS = [
+export const CATEGORIAS_VALIDAS = [
   'Historia y cultura',
   'Ciencia y naturaleza',
   'Geografía',

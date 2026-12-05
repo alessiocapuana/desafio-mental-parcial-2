@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { api } from "../services/api";
+import { useQuestions } from "../hooks/useQuestions";
 import { useToast } from "../context/ToastContext";
 import QuestionFormModal from "../components/admin/QuestionFormModal";
 import ConfirmModal from "../components/common/ConfirmModal";
@@ -16,10 +16,16 @@ export function AdminQuestionsPage() {
   const navigate = useNavigate();
   const { showSuccess, showError } = useToast();
 
-  const [preguntas, setPreguntas] = useState([]);
   const [filtroCategoria, setFiltroCategoria] = useState("Todas");
   const [busqueda, setBusqueda] = useState("");
-  const [cargando, setCargando] = useState(true);
+  const {
+    preguntas,
+    cargando,
+    error,
+    crearPregunta,
+    actualizarPregunta,
+    eliminarPregunta,
+  } = useQuestions(filtroCategoria);
 
   // Estado para modal de alta / edición
   const [modalFormAbierto, setModalFormAbierto] = useState(false);
@@ -30,23 +36,9 @@ export function AdminQuestionsPage() {
   const [preguntaAEliminar, setPreguntaAEliminar] = useState(null);
   const [eliminando, setEliminando] = useState(false);
 
-  const cargarPreguntas = useCallback(async () => {
-    setCargando(true);
-    try {
-      const params =
-        filtroCategoria !== "Todas" ? { category: filtroCategoria } : {};
-      const data = await api.getQuestions(params);
-      setPreguntas(data);
-    } catch (err) {
-      showError(err.message || "Error al cargar el banco de preguntas.");
-    } finally {
-      setCargando(false);
-    }
-  }, [filtroCategoria, showError]);
-
   useEffect(() => {
-    cargarPreguntas();
-  }, [cargarPreguntas]);
+    if (error) showError(error);
+  }, [error, showError]);
 
   const categoriasDisponibles = useMemo(() => {
     return Array.from(
@@ -77,16 +69,15 @@ export function AdminQuestionsPage() {
     setGuardando(true);
     try {
       if (preguntaEditando) {
-        await api.updateQuestion(preguntaEditando.id, payload);
+        await actualizarPregunta(preguntaEditando.id, payload);
         showSuccess("Pregunta actualizada correctamente.");
       } else {
-        await api.createQuestion(payload);
+        await crearPregunta(payload);
         showSuccess("Pregunta agregada al banco correctamente.");
       }
 
       setModalFormAbierto(false);
       setPreguntaEditando(null);
-      await cargarPreguntas();
     } catch (err) {
       showError(err.message || "No se pudo guardar la pregunta.");
     } finally {
@@ -99,10 +90,9 @@ export function AdminQuestionsPage() {
 
     setEliminando(true);
     try {
-      const res = await api.deleteQuestion(preguntaAEliminar.id);
+      const res = await eliminarPregunta(preguntaAEliminar.id);
       showSuccess(res?.message || "Pregunta eliminada correctamente.");
       setPreguntaAEliminar(null);
-      await cargarPreguntas();
     } catch (err) {
       showError(err.message || "No se pudo eliminar la pregunta.");
     } finally {

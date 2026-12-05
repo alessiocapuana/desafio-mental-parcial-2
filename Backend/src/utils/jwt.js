@@ -1,11 +1,11 @@
 import jwt from 'jsonwebtoken';
 
-const SECRET_KEY = process.env.JWT_SECRET || 'mi_clave_secreta_super_segura';
+// Única fuente de firma/verificación de tokens. JWT_SECRET es obligatorio (se valida al iniciar app.js).
+export const generateToken = (user) =>
+  jwt.sign(
+    { id: user.id, username: user.username, email: user.email, role: user.role },
+    process.env.JWT_SECRET,
+    { expiresIn: process.env.JWT_EXPIRES_IN || '24h' }
+  );
 
-export const generateToken = (payload) => {
-    return jwt.sign(payload, SECRET_KEY, { expiresIn: '1h' }); 
-};
-
-export const verifyToken = (token) => {
-    return jwt.verify(token, SECRET_KEY);
-};
+export const verifyToken = (token) => jwt.verify(token, process.env.JWT_SECRET);

@@ -85,6 +85,23 @@ export const saveGame = async (userId, payload) => {
 
   const questionMap = new Map(dbQuestions.map((q) => [q.id, q]));
 
+  // Reglas de negocio que dependen de la base de datos (los tipos ya los validó saveGameSchema).
+  const missing = questionIds.filter((id) => !questionMap.has(id));
+  if (missing.length > 0) {
+    throw new AppError(`Las siguientes preguntas no existen: ${missing.join(', ')}.`, 400);
+  }
+  const ajenas = dbQuestions.filter((q) => q.category !== categoria);
+  if (ajenas.length > 0) {
+    throw new AppError(`Hay preguntas que no pertenecen a la categoría "${categoria}".`, 400);
+  }
+  const indiceAbandonada = respuestas.findIndex((r) => r.abandonada);
+  if (isCompleted && (respuestas.length !== Number(cantidadPreguntas) || indiceAbandonada !== -1)) {
+    throw new AppError('Una partida completada debe tener todas sus preguntas respondidas.', 400);
+  }
+  if (indiceAbandonada !== -1 && indiceAbandonada !== respuestas.length - 1) {
+    throw new AppError('Solo la última pregunta puede quedar marcada como abandonada.', 400);
+  }
+
   let score = 0;
   let correctAnswers = 0;
   let currentStreak = 0;

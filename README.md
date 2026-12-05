@@ -1,7 +1,7 @@
 # 🧠 Desafío Mental — Aplicación Full-Stack (React + Node.js/Express)
 
-> **Proyecto correspondiente al Segundo Parcial — Plataformas de Desarrollo.**  
-> Migración completa de la aplicación web de trivia **Desafío Mental** hacia una arquitectura **Cliente-Servidor**, incorporando una **API REST** con persistencia en servidor, autenticación mediante **JWT**, control de acceso por **roles** (`USER` / `ADMIN`) y una interfaz **SPA** desarrollada en **React**.
+> **Proyecto correspondiente al Examen Final — Plataformas de Desarrollo** (tomando como base el Segundo Parcial).  
+> Aplicación web de trivia **Desafío Mental** con arquitectura **Cliente-Servidor**: **API REST** con persistencia en **MySQL mediante Prisma ORM**, middlewares propios de validación, autenticación mediante **JWT**, control de acceso por **roles** (`USER` / `ADMIN`) y una interfaz **SPA** desarrollada en **React**.
 
 ---
 
@@ -25,50 +25,57 @@ El sistema está dividido en **dos aplicaciones independientes** que se comunica
 ### **Frontend (SPA)**
 - **React** + **Vite**: Construcción de la interfaz de usuario mediante componentes reutilizables.
 - **React Router DOM**: Navegación fluida sin recarga de página y protección de rutas privadas según autenticación y rol, incluyendo una **pantalla dedicada de Error 403 (Acceso denegado)** para accesos no autorizados.
-- **Context API (`AuthContext`)**: Gestión global de la sesión del usuario, recuperación automática al recargar el navegador y cierre de sesión.
+- **Context API (`AuthContext`, `ToastContext`)**: Gestión global de la sesión y del sistema de notificaciones (toasts).
+- **Custom hook (`useQuestions`)**: Estado y operaciones CRUD del banco de preguntas en el panel de administración.
+- **Modales reutilizables (`Modal`, `ConfirmModal`)**: Confirmación de acciones críticas y formulario de alta/edición de preguntas.
 - **Fetch API**: Cliente HTTP centralizado con envío automático de cabecera `Authorization: Bearer <token>`.
 - **CSS3**: Conserva la identidad visual, paleta de colores y diseño *responsive* del proyecto original.
 
 ### **Backend (API REST)**
-- **Node.js** + **Express**: Servidor web y enrutamiento RESTful por capas (`routes`, `controllers`, `models`, `dtos`, `middlewares`).
+- **Node.js** + **Express**: Servidor web y enrutamiento RESTful por capas (`routes`, `controllers`, `services`, `dtos`, `middlewares`).
+- **MySQL** + **Prisma ORM**: Esquema relacional (`User`, `Question`, `Option`, `Game`, `GameQuestion`), migraciones y script de *seed*.
 - **JSON Web Tokens (`jsonwebtoken`)**: Autenticación basada en tokens con expiración.
 - **Bcrypt (`bcrypt`)**: Encriptación segura de contraseñas antes de su almacenamiento.
 - **Joi (`joi`)**: Validación estricta de esquemas de entrada en peticiones `POST` y `PUT`.
-- **Persistencia en archivos JSON**: Almacenamiento permanente de usuarios, preguntas y partidas en el servidor.
+- **Middlewares propios**: autenticación JWT, autorización por rol, validación de body, existencia de recursos (404) y manejo centralizado de errores (incluye errores de Prisma como `P2002` duplicados).
 
 ---
 
 ## 📁 Estructura del proyecto
 
 ```text
-Segundo Parcial Usach - Capuana/
-├── README.md                         # Documentación e instrucciones de ejecución
-├── Backend/                          # Servidor API REST (Node.js + Express)
+desafio-mental/
+├── README.md
+├── Backend/                          # API REST (Node.js + Express + Prisma)
+│   ├── prisma/
+│   │   ├── schema.prisma             # Modelos: User, Question, Option, Game, GameQuestion
+│   │   ├── migrations/               # Migraciones SQL generadas por Prisma
+│   │   └── seed.js                   # Usuario admin + banco inicial de preguntas (4 categorías)
 │   ├── src/
-│   │   ├── controllers/              # Controladores de lógica HTTP (auth, user, question, game)
-│   │   ├── data/                     # Base de datos persistente en JSON
-│   │   │   ├── games.json            # Registro histórico de partidas jugadas y abandonadas
-│   │   │   ├── questions.json        # Banco de preguntas en 4 categorías
-│   │   │   └── users.json            # Usuarios registrados con contraseñas hasheadas
-│   │   ├── dtos/                     # Esquemas de validación Joi (user, login, question, game)
-│   │   ├── middlewares/              # Middlewares de autenticación, roles y validación
-│   │   ├── models/                   # Acceso a datos y reglas de negocio
-│   │   ├── routes/                   # Definición de rutas de la API (/api/...)
-│   │   ├── utils/                    # Lectura y escritura segura de archivos JSON
-│   │   └── app.js                    # Configuración de Express, CORS y manejo global de errores
-│   ├── .env.example                  # Plantilla de variables de entorno
+│   │   ├── config/prisma.js          # Instancia única de PrismaClient
+│   │   ├── controllers/              # Capa HTTP (auth, question, game)
+│   │   ├── dtos/                     # Esquemas Joi (auth, question, game)
+│   │   ├── middlewares/              # auth, role, validate, exists, error
+│   │   ├── routes/                   # Rutas /api/auth, /api/questions, /api/games
+│   │   ├── services/                 # Lógica de negocio y acceso a datos con Prisma
+│   │   ├── utils/                    # AppError y helpers de JWT
+│   │   └── app.js                    # Express, CORS, rutas y manejo global de errores
+│   ├── prisma.config.ts
+│   ├── .env.example
 │   └── package.json
 │
 └── Frontend/
-    └── project_template/             # Aplicación Web (React + Vite)
+    └── project_template/             # SPA (React + Vite)
         ├── src/
-        │   ├── components/           # Componentes reutilizables (Layout, StatCard, GameDetailModal, ProtectedRoute con vista 403)
-        │   ├── context/              # Estado global de sesión (AuthContext.jsx)
-        │   ├── pages/                # Pantallas (Login, Registro, Menú, Partida, Resultados, Historial, Ranking, Admin)
-        │   ├── services/             # Servicio centralizado de peticiones HTTP (api.js)
-        │   ├── App.jsx               # Definición de rutas públicas, privadas y de administrador
-        │   ├── index.css             # Estilos globales y diseño responsive
-        │   └── main.jsx              # Punto de entrada de React
+        │   ├── components/           # Layout, ProtectedRoute (403), StatCard, GameDetailModal
+        │   │   ├── admin/            # QuestionFormModal (alta/edición en modal)
+        │   │   └── common/           # Modal, ConfirmModal, ToastContainer
+        │   ├── context/              # AuthContext, ToastContext
+        │   ├── hooks/                # useQuestions (CRUD del banco de preguntas)
+        │   ├── pages/                # Login, Registro, Menú, Partida, Resultados, Historial, Ranking, Admin
+        │   ├── services/api.js       # Cliente HTTP centralizado
+        │   └── App.jsx               # Rutas públicas, privadas y de administrador
+        ├── .env.example
         └── package.json
 ```
 
@@ -80,6 +87,7 @@ Antes de comenzar, asegurarse de tener instalado en el equipo:
 
 - **Node.js** (versión **18.0** o superior recomendada).
 - **npm** (gestor de paquetes incluido con Node.js).
+- **MySQL 8** (servidor local, con una base de datos vacía creada, p. ej. `desafio_mental`).
 
 ---
 
@@ -95,10 +103,21 @@ Antes de comenzar, asegurarse de tener instalado en el equipo:
    ```bash
    npm install
    ```
-3. Crear un archivo llamado **`.env`** dentro de `Backend/` copiando `Backend/.env.example` (que incluye valores de ejemplo listos para entorno local):
+3. Crear un archivo **`.env`** dentro de `Backend/` copiando `Backend/.env.example` y ajustar la conexión a MySQL:
    ```env
    PORT=3000
+   DATABASE_URL="mysql://root:root@localhost:3306/desafio_mental"
    JWT_SECRET=cambiar_por_una_clave_secreta
+   JWT_EXPIRES_IN=24h
+   FRONTEND_URL=http://localhost:5173
+   ```
+4. Aplicar las migraciones (crea las tablas y genera el cliente de Prisma):
+   ```bash
+   npm run prisma:migrate
+   ```
+5. Cargar los datos iniciales (usuario administrador + banco de preguntas):
+   ```bash
+   npm run seed
    ```
 
 ---
@@ -126,7 +145,7 @@ Dentro de `Backend/`:
 npm run dev
 ```
 - El servidor iniciará en **`http://localhost:3000`**.
-- Al arrancar por primera vez, el sistema verifica y crea automáticamente la cuenta de **Administrador** por defecto si aún no existe.
+- Si faltan `DATABASE_URL` o `JWT_SECRET` en el `.env`, el servidor avisa y no inicia.
 
 ### **Terminal 2 — Levantar la aplicación Frontend**
 Dentro de `Frontend/project_template/`:
@@ -143,9 +162,9 @@ npm run dev
 El sistema contempla **dos tipos de usuarios** con permisos diferenciados tanto en la interfaz como en los endpoints del servidor:
 
 ### **1. Usuario Administrador (`ADMIN`)**
-Cuenta creada automáticamente por el servidor para gestionar el banco de preguntas además de poder jugar:
-- **Correo electrónico:** `admin@admin.com`
-- **Contraseña:** `admin1234`
+Cuenta creada por el script de *seed* (`npm run seed`) para gestionar el banco de preguntas además de poder jugar:
+- **Correo electrónico:** `admin@desafiomental.com`
+- **Contraseña:** `Admin1234!`
 
 ### **2. Usuario Jugador (`USER`)**
 - Se crea desde la pantalla pública **Registro** dentro de la aplicación web.
@@ -165,7 +184,9 @@ Cuenta creada automáticamente por el servidor para gestionar el banco de pregun
 - **Resultados y estadísticas:** Resumen detallado al finalizar cada ronda y métricas globales del jugador en el menú principal calculadas a partir de sus partidas completadas.
 - **Historial con filtros y detalle por pregunta:** Resumen de partidas completadas/abandonadas, filtros combinables por categoría y estado, barra dinámica de porcentaje de aciertos y **modal de detalle** para revisar respuesta por respuesta.
 - **Ranking Top 10:** Clasificación general de las 10 mejores partidas completadas, ordenadas por **mayor puntaje**, luego **menor duración** y finalmente **fecha de finalización más antigua**.
-- **Panel de Administración (`ADMIN`):** Vista exclusiva para dar de alta nuevas preguntas, editar enunciados/opciones/puntajes y eliminar preguntas del banco con buscador y filtro por categoría.
+- **Panel de Administración (`ADMIN`):** Alta y edición de preguntas en un **modal**, eliminación con **modal de confirmación**, buscador y filtro por categoría. Si la pregunta ya se usó en partidas, se desactiva (borrado lógico) para preservar la integridad del historial.
+- **Notificaciones (toasts):** éxito al registrarse, guardar/actualizar/eliminar preguntas y finalizar partidas; error/advertencia ante login fallido, permisos insuficientes, datos inválidos o categorías sin preguntas suficientes.
+- **Confirmación al abandonar partida:** modal que advierte que quedará registrada como abandonada y no sumará al ranking.
 
 ---
 
@@ -177,13 +198,14 @@ Todas las rutas protegidas requieren enviar el token JWT en el header: `Authoriz
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/auth/register` | Público | Registra un nuevo usuario con rol `USER`. |
 | `POST` | `/api/auth/login` | Público | Autentica credenciales y devuelve el token JWT. |
-| `GET` | `/api/auth/profile` | Autenticado | Devuelve los datos del usuario de la sesión activa. |
-| `GET` | `/api/questions` | Autenticado | Obtiene preguntas (soporta `?category=` y `?limit=`). Solo el `ADMIN` recibe la respuesta correcta. |
-| `GET` | `/api/questions/:id` | Autenticado | Obtiene el detalle de una pregunta por su ID. Solo el `ADMIN` recibe la respuesta correcta. |
+| `GET` | `/api/auth/me` | Autenticado | Devuelve los datos del usuario de la sesión activa. |
+| `GET` | `/api/questions` | Autenticado | Obtiene preguntas activas (soporta `?category=`). Solo el `ADMIN` recibe la respuesta correcta. |
+| `GET` | `/api/questions/categories` | Autenticado | Cantidad de preguntas activas por categoría. |
+| `GET` | `/api/questions/:id` | Solo `ADMIN` | Obtiene el detalle de una pregunta por su ID. |
 | `POST` | `/api/questions/:id/check` | Autenticado | Valida en el servidor la respuesta elegida (`{ respuestaSeleccionada }`, `null` = tiempo agotado). |
 | `POST` | `/api/questions` | Solo `ADMIN` | Crea una nueva pregunta en el banco. |
 | `PUT` | `/api/questions/:id` | Solo `ADMIN` | Modifica una pregunta existente. |
-| `DELETE` | `/api/questions/:id` | Solo `ADMIN` | Elimina una pregunta del banco. |
+| `DELETE` | `/api/questions/:id` | Solo `ADMIN` | Elimina la pregunta (o la desactiva si ya fue usada en partidas). |
 | `POST` | `/api/games` | Autenticado | Registra una partida (`completada` o `abandonada`). El cliente envía solo las opciones elegidas; el servidor calcula aciertos, puntaje y rachas. |
 | `GET` | `/api/games/history` | Autenticado | Lista el historial del usuario (`?categoria=`, `?estado=`). |
 | `GET` | `/api/games/stats` | Autenticado | Calcula las estadísticas globales del jugador. |

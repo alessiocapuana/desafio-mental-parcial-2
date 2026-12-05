@@ -1,22 +1,19 @@
 import prisma from '../config/prisma.js';
 import { AppError } from '../utils/AppError.js';
 
-export const getAllQuestions = async (category) => {
+export const getAllQuestions = async (category, { includeAnswers = false } = {}) => {
   const where = {
     isActive: true,
     ...(category && category !== 'Todas' && { category }),
   };
 
+  // Solo el ADMIN recibe isCorrect: los jugadores validan cada respuesta vía /:id/check.
   return prisma.question.findMany({
     where,
     include: {
       options: {
         orderBy: { id: 'asc' },
-        select: {
-          id: true,
-          text: true,
-          isCorrect: true,
-        },
+        select: { id: true, text: true, isCorrect: includeAnswers },
       },
     },
     orderBy: { id: 'desc' },
@@ -117,31 +114,34 @@ export const createQuestion = async ({ statement, category, points, options }) =
 
 export const updateQuestion = async (id, { statement, category, points, options }) => {
   return prisma.$transaction(async (tx) => {
-    await tx.option.deleteMany({
+    const current = await tx.option.findMany({
       where: { questionId: id },
+      orderBy: { id: 'asc' },
     });
+
+    // Se actualizan las opciones existentes en su lugar para conservar sus IDs:
+    // game_questions.selectedOptionId apunta a ellas y el historial debe seguir siendo válido.
+    if (current.length === options.length) {
+      for (let i = 0; i < options.length; i++) {
+        await tx.option.update({
+          where: { id: current[i].id },
+          data: { text: options[i].text, isCorrect: options[i].isCorrect },
+        });
+      }
+    } else {
+      await tx.option.deleteMany({ where: { questionId: id } });
+      await tx.option.createMany({
+        data: options.map((opt) => ({ text: opt.text, isCorrect: opt.isCorrect, questionId: id })),
+      });
+    }
 
     return tx.question.update({
       where: { id },
-      data: {
-        statement,
-        category,
-        points: points ?? 10,
-        options: {
-          create: options.map((opt) => ({
-            text: opt.text,
-            isCorrect: opt.isCorrect,
-          })),
-        },
-      },
+      data: { statement, category, points: points ?? 10 },
       include: {
         options: {
           orderBy: { id: 'asc' },
-          select: {
-            id: true,
-            text: true,
-            isCorrect: true,
-          },
+          select: { id: true, text: true, isCorrect: true },
         },
       },
     });

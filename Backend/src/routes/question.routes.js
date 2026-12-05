@@ -5,6 +5,7 @@ import { authorizeRoles } from '../middlewares/role.middleware.js';
 import { validateBody } from '../middlewares/validate.middleware.js';
 import { checkResourceExists } from '../middlewares/exists.middleware.js';
 import { questionSchema } from '../dtos/question.dto.js';
+import { checkAnswerSchema } from '../dtos/game.dto.js';
 
 const router = Router();
 
@@ -15,6 +16,7 @@ router.post(
   '/:id/check',
   authenticateToken,
   checkResourceExists('question'),
+  validateBody(checkAnswerSchema),
   questionController.checkQuestionAnswer
 );
 

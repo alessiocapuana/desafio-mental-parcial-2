@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:3000/api";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
 export const SESSION_EXPIRED_EVENT = "auth:session-expired";
 
@@ -113,17 +113,21 @@ export const api = {
       body: JSON.stringify({ respuestaSeleccionada }),
     }),
 
-  createQuestion: (questionData) =>
-    request("/questions", {
-      method: "POST",
-      body: JSON.stringify(questionData),
-    }),
+  createQuestion: async (questionData) =>
+    normalizeQuestion(
+      await request("/questions", {
+        method: "POST",
+        body: JSON.stringify(questionData),
+      })
+    ),
 
-  updateQuestion: (id, questionData) =>
-    request(`/questions/${id}`, {
-      method: "PUT",
-      body: JSON.stringify(questionData),
-    }),
+  updateQuestion: async (id, questionData) =>
+    normalizeQuestion(
+      await request(`/questions/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(questionData),
+      })
+    ),
 
   deleteQuestion: (id) =>
     request(`/questions/${id}`, {

@@ -1,6 +1,14 @@
 import { Prisma } from '@prisma/client';
 
 export const errorHandler = (err, req, res, next) => {
+  // JSON mal formado en el body (lo lanza express.json()).
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({
+      success: false,
+      message: 'El cuerpo de la petición no es un JSON válido.',
+    });
+  }
+
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     if (err.code === 'P2002') {
       const fields = err.meta?.target ? ` (${err.meta.target})` : '';
@@ -18,7 +26,7 @@ export const errorHandler = (err, req, res, next) => {
     }
 
     if (err.code === 'P2003') {
-      return res.status(400).json({
+      return res.status(409).json({
         success: false,
         message: 'Operación inválida por restricción de integridad referencial.',
       });

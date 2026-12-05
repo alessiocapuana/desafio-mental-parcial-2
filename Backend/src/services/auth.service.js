@@ -1,20 +1,7 @@
 import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
 import prisma from '../config/prisma.js';
 import { AppError } from '../utils/AppError.js';
-
-const generateToken = (user) => {
-  return jwt.sign(
-    {
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      role: user.role,
-    },
-    process.env.JWT_SECRET,
-    { expiresIn: process.env.JWT_EXPIRES_IN || '24h' }
-  );
-};
+import { generateToken } from '../utils/jwt.js';
 
 export const registerUser = async ({ username, email, password }) => {
   const hashedPassword = await bcrypt.hash(password, 10);

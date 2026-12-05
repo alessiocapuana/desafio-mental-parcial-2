@@ -6,11 +6,20 @@ import authRoutes from './routes/auth.routes.js';
 import questionRoutes from './routes/question.routes.js';
 import gameRoutes from './routes/game.routes.js';
 import { errorHandler } from './middlewares/error.middleware.js';
+import prisma from './config/prisma.js';
+
+// Sin estas variables el servidor no puede firmar tokens ni conectarse a MySQL.
+const REQUIRED_ENV = ['DATABASE_URL', 'JWT_SECRET'];
+const missingEnv = REQUIRED_ENV.filter((key) => !process.env[key]);
+if (missingEnv.length > 0) {
+  console.error(`Faltan variables de entorno: ${missingEnv.join(', ')}. Revisá Backend/.env (ver .env.example).`);
+  process.exit(1);
+}
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(cors());
+app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:5173' }));
 app.use(express.json());
 
 // Rutas de la API
@@ -34,6 +43,17 @@ app.use((req, res) => {
 // Middleware centralizado de manejo de errores
 app.use(errorHandler);
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Servidor corriendo en http://localhost:${PORT}`);
 });
+
+// Cierre ordenado del servidor y del pool de conexiones de Prisma.
+const shutdown = () => {
+  server.close(async () => {
+    await prisma.$disconnect();
+    process.exit(0);
+  });
+};
+
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
